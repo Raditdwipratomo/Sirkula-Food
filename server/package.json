@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "seed": "tsx src/scripts/seed-demo.ts",
+    "seed:gavinnuno": "tsx src/scripts/seed-gavinnuno.ts",
     "recreate-admin": "tsx src/scripts/recreate-admin.ts",
     "clear-demo-data": "tsx src/scripts/clear-demo-data.ts"
   },

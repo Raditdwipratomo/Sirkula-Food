@@ -447,7 +447,7 @@ export function canEditWasteLog(
 }
 
 function useIsRealBackend(user: AppUser | null): boolean {
-  return Boolean(env.isConfigured && user && !user.isDemo && user.accessToken);
+  return Boolean(env.isConfigured && user && user.accessToken);
 }
 
 async function fetchAdminOverviewFromApi(accessToken: string): Promise<{

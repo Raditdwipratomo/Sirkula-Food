@@ -408,7 +408,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (!user) return { error: 'Belum masuk.' };
 
-      if (env.isConfigured && !user.isDemo) {
+      if (env.isConfigured && user.accessToken) {
         const { error } = await supabase
           .from('profiles')
           .update({ full_name: trimmed })
@@ -418,7 +418,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const updated: AppUser = { ...user, fullName: trimmed };
       setUser(updated);
-      if (user.isDemo) {
+      if (!user.accessToken) {
         localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(updated));
       }
       return {};
