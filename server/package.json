@@ -11,7 +11,9 @@
     "test": "vitest run",
     "seed": "tsx src/scripts/seed-demo.ts",
     "seed:gavinnuno": "tsx src/scripts/seed-gavinnuno.ts",
+    "seed:jati": "tsx src/scripts/seed-jati.ts",
     "recreate-admin": "tsx src/scripts/recreate-admin.ts",
+    "reset-food-data": "tsx src/scripts/reset-food-data.ts",
     "clear-demo-data": "tsx src/scripts/clear-demo-data.ts"
   },
   "dependencies": {

@@ -1,60 +1,70 @@
 # SirkulaFood — Platform Pencatatan, Analitik, AI Insights & Pengelolaan Limbah Makanan Sirkular
 
-**SirkulaFood** adalah aplikasi web untuk kantin kampus, sekolah, dan usaha katering yang membantu mencatat sisa makanan harian, menganalisis efisiensi porsi secara deterministik, mendapatkan rekomendasi pencegahan berbasis AI (**Google Gemini `gemini-3.8-flash` melalui Google AI Studio**), serta menyalurkan sisa makanan ke jalur pengolahan sirkular yang aman (**donasi aman, recycle dapur, pakan ternak, maggot BSF, pupuk kompos, POC/eco-enzyme, atau buang sesuai prosedur**).
+**SirkulaFood** adalah aplikasi web untuk pencatatan sisa makanan harian (pengguna pribadi/dapur maupun pemantauan multi-pengguna bagi Admin) yang membantu menganalisis pola pemborosan secara deterministik, mendapatkan rekomendasi pencegahan dan jalur pengolahan berbasis AI (**Google Gemini melalui Google AI Studio**), serta menyalurkan sisa makanan ke **7 jalur pengolahan sirkular yang aman** (**donasi aman, recycle dapur, pakan ternak, maggot BSF, pupuk kompos, POC/eco-enzyme, dan biogas**).
+
+> Untuk dokumentasi teknis menyeluruh (arsitektur, spesifikasi API, skema DB/RLS, keamanan pangan, dan keterbatasan diketahui), lihat **[`docs/PROJECT_DOCUMENTATION.md`](./docs/PROJECT_DOCUMENTATION.md)**.
 
 ---
 
-## 4 Pilar Utama Produk
+## Fitur Utama Produk
 
-1. **Food Waste Tracker (`/app/catat`):** Wizard pencatatan 4 langkah (`Menu & porsi` → `Sisa & penyebab` → `Penanganan` → `Selesai`), CRUD daftar menu beserta karakteristik profil limbah (`karbohidrat`, `sayuran_serat`, `protein_hewani`, `buah_kulit`, `berkuah_berminyak`, `campuran`), dan riwayat hari ini dengan fitur edit sesuai peran.
-2. **Waste Analytics Dashboard (`/app` & `/app/analitik`):** Perhitungan deterministik total sisa (`kg`), rasio **kg sisa per 100 porsi disajikan** (dengan proteksi pembagi nol yang menampilkan `"Tidak tersedia"` saat porsi disajikan = `0`), estimasi porsi tidak terjual, proporsi pemanfaatan sirkular tanpa *double-counting*, evaluasi sebelum vs sesudah tindakan, dan ekspor laporan `.csv`.
-3. **AI Waste Insights & Contextual Chat (`/app/ai-insights`):** Integrasi model **Google Gemini (`gemini-3.8-flash`) melalui Google AI Studio** di sisi backend (`server/`) dengan validasi skema JSON Zod, pembatasan topik kantin, larangan menilai kelayakan makan manusia, dan hanya menampilkan hasil yang benar-benar dikembalikan Gemini. Jika AI gagal, UI menampilkan pesan error tanpa mengganti hasilnya dengan teks buatan aturan.
-4. **Circular Waste Management (`/app/limbah`):** Pemisahan tegas antara tab **Layak konsumsi (belum disajikan)** dan **Tidak layak konsumsi**, penguncian otomatis **Sisa piring** (`sisa_piring`) dari jalur konsumsi manusia (`donasi_aman` & `recycle_dapur`) di UI, API, dan trigger PostgreSQL, serta pencatatan berat limbah yang dialihkan.
+1. **Landing Page & Public Impact (`/`):** Pengenalan ekonomi sirkular pangan dengan *auto-sliding hero carousel*, ringkasan dampak publik real-time (`GET /api/public/impact`) yang memisahkan hitungan catatan simulasi secara transparan, fakta FLW (FAO, Bappenas, SIPSN), dan grafik publik Recharts.
+2. **Food Waste Tracker (`/app/catat`):** Wizard pencatatan 4 langkah (`Pilih makanan` → `Sisa & penyebab` → `Penanganan` → `Selesai`), pengelolaan daftar menu beserta profil limbah (`karbohidrat`, `sayuran_serat`, `protein_hewani`, `buah_kulit`, `berkuah_berminyak`, `campuran`), **rekomendasi jalur penanganan AI Gemini real-time di Langkah 3**, serta riwayat catatan dengan fitur edit.
+3. **Waste Analytics Dashboard (`/app` & `/app/analitik`):** Perhitungan deterministik total sisa (`kg`), rata-rata per catatan/harian, tren 7 & 30 hari, distribusi penyebab/menu/profil/sumber, evaluasi sebelum vs sesudah tindakan, dan ekspor laporan `.csv`.
+4. **AI Waste Insights & Contextual Chat (`/app/ai-insights`):** Integrasi **Google Gemini (`gemini-3.8-flash` dengan retry & fallback)** melalui backend Express terautentikasi, validasi skema JSON Zod, riwayat percakapan kontekstual, pembatasan topik, serta larangan menentukan kelayakan makan manusia.
+5. **Circular Waste Management (`/app/limbah`):** Pemisahan tegas tab **Makanan Layak Konsumsi (belum disajikan)** dan **Tidak Layak Konsumsi**, penguncian 3 lapis (UI, API, dan trigger PostgreSQL) untuk **sisa piring** agar tidak pernah diarahkan ke konsumsi manusia, serta pencatatan berat pengalihan parsial maupun penuh.
+6. **Mode Admin Global Multi-User (`/app/admin`, `/app/pengguna`, `/app/audit`):** Dashboard agregasi lintas seluruh pengguna, Analitik Global, AI Insights Global, Manajemen Pengguna, dan Audit Catatan dengan ekspor CSV — dilindungi peran `profiles.role` di database, RLS, dan middleware `requireAdmin`.
 
 ---
 
 ## Arsitektur & Teknologi
 
-- **Frontend (`app/`):** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + `shadcn/ui` (`new-york`) + TanStack Query + React Hook Form + Zod + `@fontsource/poppins`.
-- **Backend API (`server/`):** Express.js + TypeScript + `@supabase/supabase-js` + Zod + Google AI Studio Gemini API (`gemini-3.8-flash`).
-- **Database & Keamanan (`supabase/`):** Supabase Auth, PostgreSQL, Row Level Security (RLS) berbasis organisasi (`private.current_org_id()`) dan peran (`private.current_app_role()`), serta database triggers untuk keamanan pangan (`trg_enforce_waste_log_integrity` & `trg_enforce_waste_action_integrity`).
+- **Frontend (`app/`):** React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Radix UI (`shadcn/ui`) + TanStack Query + React Hook Form + Zod + Recharts + GSAP + Sonner.
+- **Backend API (`server/`):** Express 5 + TypeScript + `@supabase/supabase-js` + Zod + Google AI Studio Gemini Interactions API (siap berjalan sebagai Node.js server maupun **Vercel Serverless** via `server/api/index.ts` & `server/vercel.json`).
+- **Database & Keamanan (`supabase/`):** Supabase Auth, PostgreSQL, Row Level Security (RLS) isolasi per pengguna (`staff`) dan akses global (`admin`), serta trigger keamanan pangan (`trg_enforce_waste_log_integrity` & `trg_enforce_waste_action_integrity`).
 
 ---
 
 ## Cara Menjalankan Secara Lokal
 
-### 1. Menjalankan Frontend (`app/`)
-Aplikasi mendukung **Mode Simulasi Demo Instan** (tanpa perlu konfigurasi `.env` terlebih dahulu) maupun **Mode Terhubung Supabase Cloud + Express Server**.
+### 1. Database Supabase
+Jalankan kedua file migrasi di `supabase/migrations/` secara berurutan melalui **SQL Editor** di dashboard Supabase:
+1. `supabase/migrations/20261029000001_sirkulafood_schema.sql`
+2. `supabase/migrations/20261105000002_admin_global_access_and_user_isolation.sql`
 
-```bash
-cd app
-npm install
-npm run dev
-```
-Buka `http://localhost:5173`.
-
-### 2. Menjalankan Backend Express (`server/`)
+### 2. Backend Express (`server/`)
 ```bash
 cd server
 npm install
 cp .env.example .env
-# Isi SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, dan GEMINI_API_KEY di server/.env
+# Isi SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, GEMINI_MODEL
 npm run dev
 ```
 Server berjalan di `http://localhost:5050` (cek kesehatan di `GET http://localhost:5050/api/health`).
 
+### 3. Frontend (`app/`)
+```bash
+cd app
+npm install
+cp .env.example .env.local
+# Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY
+# Untuk local dev, /api otomatis di-proxy Vite ke http://localhost:5050
+npm run dev
+```
+Buka `http://localhost:5173`. Tanpa `.env.local`, aplikasi berjalan dalam **Mode Simulasi Lokal Offline** (`localStorage`); untuk login sungguhan dan fitur AI Gemini, konfigurasikan `.env.local` dan jalankan backend.
+
 ---
 
-## Akun Demo (Data Simulasi Berlabel Eksplisit)
+## Registrasi, Peran & Skrip Utilitas Database
 
-Seluruh data contoh diberi badge **`Data simulasi`** (`is_demo = true`) agar tidak diklaim sebagai riset lapangan nyata.
+- Setiap pengguna baru yang mendaftar melalui `/auth` otomatis memperoleh ruang pribadi dan peran **`staff`**. Peran **`admin`** hanya ditetapkan melalui proses server/database tepercaya.
+- Skrip utilitas di folder `server/` (dilengkapi pengaman `NODE_ENV=production`):
+  - `npm run seed` — seed organisasi & data simulasi demo dasar (`is_demo = true`).
+  - `npm run recreate-admin` — menyiapkan/menyetel ulang akun admin di Supabase Auth & `public.profiles`.
+  - `npm run reset-food-data` — mengosongkan tabel data makanan (`waste_actions`, `waste_logs`, `ai_recommendations`, `menus`) **tanpa menghapus akun user**.
+  - `npm run clear-demo-data` — membersihkan data makanan khusus organisasi demo (`is_demo = true`).
 
-| Peran | Nama | Email | Kata Sandi | Kode Kantin |
-| :--- | :--- | :--- | :--- | :--- |
-| **Admin** | Andi Pratama | `andi@kampus.ac.id` | `SirkulaFood123!` | `KANTIN01` |
-| **Staf** | Sari Wulandari | `sari@kampus.ac.id` | `SirkulaFood123!` | `KANTIN01` |
-
-Di halaman `/auth`, tombol **"Demo Admin (Andi)"** dan **"Demo Staf (Sari)"** memakai login Supabase sungguhan saat Supabase dikonfigurasi (perlu menjalankan seed demo). Tanpa konfigurasi Supabase, tombol tersebut memakai simulasi lokal; fitur AI backend memerlukan sesi Supabase sungguhan.
+> Seluruh data contoh dari seeder diberi label eksplisit `[DATA SIMULASI]` dan/atau `is_demo = true` agar tidak diklaim sebagai dampak operasional lapangan nyata.
 
 ---
 
@@ -65,17 +75,21 @@ Di halaman `/auth`, tombol **"Demo Admin (Andi)"** dan **"Demo Staf (Sari)"** me
 cd app
 npm run lint        # oxlint
 npm run typecheck   # tsc -b --noEmit
-npm run test        # vitest run (6 test files, 17 unit tests)
+npm run test        # vitest run (7 test files, 19 unit tests)
 npm run build       # tsc -b && vite build
 
 # Di folder server/
 cd ../server
 npm run typecheck   # tsc -p tsconfig.json --noEmit
-npm run test        # vitest run (5 test files, 14 unit tests)
+npm run test        # vitest run (5 test files, 17 unit tests)
 npm run build       # tsc -p tsconfig.json
 ```
 
-Panduan selengkapnya tersedia di:
-- [`docs/deploy.md`](file:///c:/lomba-uinic/docs/deploy.md) — Panduan konfigurasi Supabase, migrasi SQL, RLS test, dan deployment.
-- [`docs/demo-script.md`](file:///c:/lomba-uinic/docs/demo-script.md) — Skenario presentasi & demo 3–5 menit untuk juri.
-- [`docs/decisions.md`](file:///c:/lomba-uinic/docs/decisions.md) — Catatan keputusan teknis & arsitektur.
+---
+
+## Dokumentasi Lengkap
+
+- [`docs/PROJECT_DOCUMENTATION.md`](./docs/PROJECT_DOCUMENTATION.md) — Dokumentasi induk terbaru (arsitektur, peta halaman, API, database/RLS, keamanan, dan batasan diketahui).
+- [`docs/deploy.md`](./docs/deploy.md) — Panduan konfigurasi Supabase, migrasi SQL, RLS test, dan deployment gratis ke Vercel.
+- [`docs/demo-script.md`](./docs/demo-script.md) — Skenario presentasi & demo 3–5 menit untuk juri.
+- [`docs/decisions.md`](./docs/decisions.md) — Catatan keputusan teknis, asumsi, dan riwayat evolusi arsitektur.
