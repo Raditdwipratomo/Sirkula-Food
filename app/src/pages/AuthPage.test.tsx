@@ -57,6 +57,11 @@ describe('AuthPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Kata sandi')).toBeInTheDocument();
+    expect(screen.getByText('Alur Pengolahan Sirkular')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Catatan harian tersinkron')
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Pantau Pola Harian')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Daftar' }));
 
@@ -76,7 +81,7 @@ describe('AuthPage', () => {
     expect(screen.getByRole('button', { name: 'Daftar' })).toBeInTheDocument();
   });
 
-  it('menampilkan pesan validasi saat submit kosong dan mendukung toggle kata sandi', async () => {
+  it('menampilkan pesan validasi saat submit kosong, mereset error saat ganti mode, dan mendukung toggle kata sandi', async () => {
     const user = userEvent.setup();
     renderAuth('/auth');
 
@@ -87,6 +92,9 @@ describe('AuthPage', () => {
       screen.getByRole('button', { name: 'Tampilkan kata sandi' })
     );
     expect(passwordInput).toHaveAttribute('type', 'text');
+    expect(
+      screen.getByRole('button', { name: 'Sembunyikan kata sandi' })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Masuk' }));
 
@@ -95,6 +103,11 @@ describe('AuthPage', () => {
       screen.getByText('Kata sandi minimal 8 karakter.')
     ).toBeInTheDocument();
     expect(mockSignIn).not.toHaveBeenCalled();
+
+    // Berpindah ke Daftar lalu kembali ke Masuk membersihkan error validasi lama
+    await user.click(screen.getByRole('button', { name: 'Daftar' }));
+    await user.click(screen.getByRole('button', { name: 'Masuk' }));
+    expect(screen.queryByText('Email wajib diisi.')).not.toBeInTheDocument();
   });
 
   it('membuka dialog lupa kata sandi serta dialog syarat & ketentuan', async () => {

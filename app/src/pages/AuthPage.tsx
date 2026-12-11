@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import gsap from 'gsap';
 import { AlertTriangle, Check, Eye, EyeOff, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { LogoMark } from '@/components/illustrations';
@@ -46,69 +45,8 @@ export function AuthPage() {
   const [resetError, setResetError] = useState<string | null>(null);
   const [isResetting, setIsResetting] = useState(false);
 
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const formContentRef = useRef<HTMLDivElement | null>(null);
-
   const { user, signIn, signUp, signInDemo, resetPassword } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (user) {
-      navigate('/app', { replace: true });
-    }
-  }, [user, navigate]);
-
-  // Transisi masuk halaman yang halus dan tenang
-  useEffect(() => {
-    const root = containerRef.current;
-    if (!root) return;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '[data-gsap="auth-shell"]',
-        { autoAlpha: 0, y: 12 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.55,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,visibility',
-        }
-      );
-    }, root);
-
-    return () => ctx.revert();
-  }, []);
-
-  const switchAuthMode = (nextMode: 'login' | 'register') => {
-    if (nextMode === mode) return;
-    setServerError(null);
-    setRegistrationNotice(null);
-    setSearchParams(nextMode === 'register' ? { mode: 'register' } : {});
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    if (formContentRef.current && !prefersReducedMotion) {
-      gsap.killTweensOf(formContentRef.current);
-      gsap.fromTo(
-        formContentRef.current,
-        { autoAlpha: 0, y: 6 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.32,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity,visibility',
-        }
-      );
-    }
-  };
 
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -126,6 +64,23 @@ export function AuthPage() {
       password: '',
     },
   });
+
+  useEffect(() => {
+    if (user) {
+      navigate('/app', { replace: true });
+    }
+  }, [user, navigate]);
+
+  const switchAuthMode = (nextMode: 'login' | 'register') => {
+    if (nextMode === mode) return;
+    setServerError(null);
+    setRegistrationNotice(null);
+    setShowLoginPassword(false);
+    setShowRegPassword(false);
+    loginForm.clearErrors();
+    registerForm.clearErrors();
+    setSearchParams(nextMode === 'register' ? { mode: 'register' } : {});
+  };
 
   async function onLoginSubmit(values: LoginFormValues) {
     setServerError(null);
@@ -225,14 +180,8 @@ export function AuthPage() {
   }
 
   return (
-    <main
-      ref={containerRef}
-      className="auth-page flex min-h-dvh items-center justify-center px-3 py-4 sm:px-6 sm:py-8"
-    >
-      <div
-        data-gsap="auth-shell"
-        className="auth-shell mx-auto grid w-full max-w-[1060px] rounded-[30px] p-3 sm:p-3.5 lg:min-h-[660px] lg:grid-cols-[0.93fr_1.07fr]"
-      >
+    <main className="auth-page flex min-h-dvh items-center justify-center px-3 py-4 sm:px-6 sm:py-8">
+      <div className="auth-shell auth-shell-enter mx-auto grid w-full max-w-[1060px] rounded-[30px] p-3 sm:p-3.5 lg:min-h-[660px] lg:grid-cols-[0.93fr_1.07fr]">
         {/* Kolom Kiri: Form Autentikasi */}
         <section className="flex flex-col justify-between px-4 py-5 sm:px-8 sm:py-7 lg:px-10 lg:py-8">
           {/* Baris Atas: Pill Brand & Tombol Kembali (khusus layar kecil) */}
@@ -257,8 +206,8 @@ export function AuthPage() {
 
           {/* Konten Form Tengah */}
           <div
-            ref={formContentRef}
-            className="mx-auto my-auto w-full max-w-[356px] py-8 lg:py-6"
+            key={mode}
+            className="auth-form-swap mx-auto my-auto w-full max-w-[356px] py-8 lg:py-6"
           >
             {mode === 'login' ? (
               <form
@@ -270,7 +219,7 @@ export function AuthPage() {
                   <h1 className="text-[26px] font-medium leading-tight tracking-[-0.025em] text-[#14231A] sm:text-[28px]">
                     Masuk ke akun
                   </h1>
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5B6B61]">
+                  <p className="mt-1.5 text-balance text-[13.5px] leading-relaxed text-[#5B6B61]">
                     Lanjutkan pencatatan dan pantau sisa makanan harianmu
                   </p>
                 </header>
@@ -427,7 +376,7 @@ export function AuthPage() {
                   <h1 className="text-[26px] font-medium leading-tight tracking-[-0.025em] text-[#14231A] sm:text-[28px]">
                     Buat akun baru
                   </h1>
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5B6B61]">
+                  <p className="mt-1.5 text-balance text-[13.5px] leading-relaxed text-[#5B6B61]">
                     Mulai catat dan kelola sisa makanan harianmu
                   </p>
                 </header>

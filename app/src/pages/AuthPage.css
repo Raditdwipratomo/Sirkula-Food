@@ -45,15 +45,34 @@
   box-shadow: 0 0 0 3px rgba(163, 43, 31, 0.1);
 }
 
-.auth-calendar-hatch {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.22) 0,
-    rgba(255, 255, 255, 0.22) 1.5px,
-    transparent 1.5px,
-    transparent 7px
-  );
-  background-color: rgba(255, 255, 255, 0.06);
+@keyframes authShellEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes authFormSwap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.auth-shell-enter {
+  animation: authShellEnter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.auth-form-swap {
+  animation: authFormSwap 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .auth-photo-img {
@@ -68,6 +87,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .auth-shell-enter,
+  .auth-form-swap {
+    animation: none;
+  }
   .auth-photo-img {
     transition: none;
   }
